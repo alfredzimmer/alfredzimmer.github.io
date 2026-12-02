@@ -29,6 +29,10 @@
   --quiet: #8d8d8a;
   --line: #cccccc;
   --reading-width: 740px;
+  --gutter: 48px;
+  --nav-top: 34px;
+  --content-top: 154px;
+  --footer-bottom: 30px;
 }
 
 * {
@@ -41,7 +45,13 @@ body {
   min-height: 100%;
 }
 
+/* Page frame: nav, main and footer stack in normal flow. Main takes the spare
+   height, so the footer sits at the viewport bottom on short pages and follows
+   the content on long ones, and nothing ever overlaps. */
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -52,24 +62,22 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-body.home {
-  height: 100%;
-  overflow: hidden;
+body > main {
+  flex: 1 0 auto;
 }
 
 .site-nav {
-  position: fixed;
-  z-index: 10;
-  top: 34px;
-  left: 50%;
-  width: min(calc(100% - 48px), var(--reading-width));
-  transform: translateX(-50%);
+  flex: none;
+  width: min(calc(100% - var(--gutter)), var(--reading-width));
+  margin: 0 auto;
+  padding-top: var(--nav-top);
 }
 
 .site-nav nav {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 36px;
+  gap: 0 36px;
 }
 
 .site-nav a {
@@ -87,14 +95,13 @@ body.home {
 }
 
 .site-footer {
-  position: fixed;
-  z-index: 10;
-  bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: none;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 28px;
+  gap: 12px 28px;
+  padding: 24px 0 var(--footer-bottom);
 }
 
 /* Hairline between the social links and the webring. */
@@ -143,11 +150,17 @@ body.home {
   -webkit-mask: url("/uwatering.svg") center / contain no-repeat;
 }
 
-.home-main {
-  width: min(calc(100% - 48px), var(--reading-width));
+/* Nav is in flow now, so subtract its top offset and one line box to keep the
+   heading at the same distance from the viewport top as before. */
+.home-main,
+.page-main {
+  width: min(calc(100% - var(--gutter)), var(--reading-width));
   margin: 0 auto;
-  height: 100svh;
-  padding: 154px 0 80px;
+  padding-top: calc(var(--content-top) - var(--nav-top) - 1.5em);
+}
+
+.home-main {
+  padding-bottom: 56px;
 }
 
 .about-copy {
@@ -208,9 +221,7 @@ a:focus-visible {
 }
 
 .page-main {
-  width: min(calc(100% - 48px), var(--reading-width));
-  margin: 0 auto;
-  padding: 154px 0 96px;
+  padding-bottom: 72px;
 }
 
 .page-heading {
@@ -262,31 +273,23 @@ a:focus-visible {
 }
 
 @media (max-width: 560px) {
+  :root {
+    --gutter: 36px;
+    --nav-top: 24px;
+    --content-top: 124px;
+    --footer-bottom: 22px;
+  }
+
   body {
     font-size: 17px;
   }
 
-  .site-nav {
-    top: 24px;
-    width: calc(100% - 36px);
-  }
-
   .site-nav nav {
-    gap: 26px;
-  }
-
-  .site-footer {
-    bottom: 22px;
+    column-gap: 26px;
   }
 
   h1 {
     font-size: 40px;
-  }
-
-  .home-main,
-  .page-main {
-    width: calc(100% - 36px);
-    padding-top: 124px;
   }
 
   .project-summary strong {
@@ -294,9 +297,17 @@ a:focus-visible {
   }
 }
 
+/* Short viewports (landscape phones): pull everything closer together. The
+   page scrolls if it still doesn't fit, rather than clipping. */
 @media (max-height: 560px) {
-  .home {
-    font-size: 14px;
+  :root {
+    --nav-top: 20px;
+    --content-top: 84px;
+    --footer-bottom: 18px;
+  }
+
+  .home-main {
+    padding-bottom: 32px;
   }
 
   .about-copy p {
