@@ -41,6 +41,20 @@ export function initNav() {
   addEventListener("resize", place);
   requestAnimationFrame(() => nav.classList.add("ink-ready"));
 
+  // When the page scrolls under a pinned nav, tuck the nav away on the way down and
+  // bring it back on the way up (or near the top).
+  const header = nav.closest(".site-nav"), root = document.documentElement;
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, pinned = getComputedStyle(header).position === "fixed";
+    if (!pinned || y < 40) root.classList.remove("nav-tucked");
+    else if (y > lastY + 4) root.classList.add("nav-tucked");
+    else if (y < lastY - 4) root.classList.remove("nav-tucked");
+    lastY = y;
+  }, { passive: true });
+  header.addEventListener("focusin", () => root.classList.remove("nav-tucked"));
+  document.addEventListener("astro:after-swap", () => { root.classList.remove("nav-tucked"); lastY = scrollY; });
+
   // The nav persists across page swaps, so mark the new page and glide the line to it,
   // in step with fig. 1 changing.
   document.addEventListener("astro:after-swap", () => {

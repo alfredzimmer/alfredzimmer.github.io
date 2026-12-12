@@ -97,7 +97,7 @@ export function initColony() {
   function load() {
     try {
       const c = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (!c || Date.now() - c.t > TTL || !c.best || !c.best.tour) return null;
+      if (!c || Date.now() - c.t > TTL || !c.best || !c.best.tour || !(c.W >= 200 && c.H >= 200)) return null;
       // Same map on a slightly different canvas (a scrollbar, a resize): stretch it to fit.
       const sx = W / c.W, sy = H / c.H;
       c.cities = c.cities.map(q => ({ ...q, x: q.x * sx, y: q.y * sy }));
@@ -108,13 +108,14 @@ export function initColony() {
   // The timestamp is when this map first appeared, so it expires 5 minutes after that.
   let bornAt = Date.now();
   function save() {
-    if (!n) return;
+    if (!n || W < 200 || H < 200) return;
     try { localStorage.setItem(STORE, JSON.stringify({ t: bornAt, path: location.pathname, W, H, cities, tau, best, tours, antCount })); } catch {}
   }
 
   // Swap in a fresh map, sliding each old city onto its nearest new one; the rest fade out or in.
   function morphToFresh() {
-    if (!n || !best.tour) { freshGraph(); return; }
+    if (!n || W < 200 || H < 200) return;                 // fig. 1 is hidden (narrow screens)
+    if (!best.tour) { freshGraph(); return; }
     const from = { cities: cities.map(c => ({ ...c })), tour: best.tour.slice() };
     freshGraph();
     bornAt = Date.now();
@@ -132,7 +133,7 @@ export function initColony() {
 
   function build() {
     W = canvas.clientWidth; H = canvas.clientHeight;
-    if (W < 200 || H < 200) return false;
+    if (W < 200 || H < 200) { n = 0; cities = []; ants = []; morph = null; return false; }
     cols = Math.ceil(W / S) + 1; rows = Math.ceil(H / S) + 1;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
@@ -176,7 +177,9 @@ export function initColony() {
 
   // Anti-aliased segment into the dot field: each dot keeps the max of v * falloff(distance).
   function stroke(field, ax, ay, bx, by, v, width) {
-    const len = Math.hypot(bx - ax, by - ay), steps = Math.ceil(len / (S * 0.5));
+    const len = Math.hypot(bx - ax, by - ay);
+    if (!(len > 0 && len < 1e5)) return;              // degenerate or non-finite segment
+    const steps = Math.ceil(len / (S * 0.5));
     const ux = (bx - ax) / len, uy = (by - ay) / len;
     for (let s = 0; s <= steps; s++) {
       const c0 = Math.round(lerp(ax, bx, s / steps) / S), r0 = Math.round(lerp(ay, by, s / steps) / S);

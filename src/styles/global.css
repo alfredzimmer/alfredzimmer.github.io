@@ -124,6 +124,21 @@ body.home {
   gap: 36px;
 }
 
+/* Tucked away while scrolling down a long page (see chrome.js). */
+.site-nav {
+  transition: transform 300ms cubic-bezier(0.65, 0, 0.35, 1), opacity 240ms ease;
+}
+
+.nav-tucked .site-nav {
+  transform: translateY(-120px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-tucked body.content-page::before {
+  opacity: 0;
+}
+
 .site-nav nav {
   position: relative;
   display: flex;
@@ -224,6 +239,31 @@ body.home {
 
 [data-theme="dark"] .theme-toggle:hover svg {
   transform: rotate(160deg);
+}
+
+/* On scrolling pages the nav and footer stay pinned; text passing under them
+   fades into the paper instead of colliding with them. Invisible otherwise. */
+body.content-page::before,
+body.content-page::after {
+  content: "";
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  width: calc(var(--gutter) + var(--col) + 40px);
+  pointer-events: none;
+}
+
+body.content-page::before {
+  top: 0;
+  transition: opacity 260ms ease;
+  height: 104px;
+  background: linear-gradient(to bottom, var(--paper) 68%, transparent);
+}
+
+body.content-page::after {
+  bottom: 0;
+  height: 96px;
+  background: linear-gradient(to top, var(--paper) 58%, transparent);
 }
 
 .site-footer {
@@ -540,7 +580,10 @@ a:focus-visible {
     font-size: 18px;
   }
 
+  /* Phones: nothing is pinned. The nav scrolls away with the page and the footer
+     sits after the content, so neither covers the text. */
   .site-nav {
+    position: absolute;
     top: 24px;
   }
 
@@ -550,7 +593,28 @@ a:focus-visible {
   }
 
   .site-footer {
-    bottom: 22px;
+    position: static;
+    margin-left: var(--gutter);
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
+  }
+
+  body.home {
+    height: auto;
+    overflow: visible;
+  }
+
+  body.content-page::before,
+  body.content-page::after {
+    display: none;
+  }
+
+  .home-main {
+    height: auto;
+    padding-bottom: 56px;
+  }
+
+  .page-main {
+    padding-bottom: 56px;
   }
 
   h1 {
@@ -579,6 +643,7 @@ a:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .nav-ink,
+  .site-nav,
   .theme-toggle svg {
     transition: none;
   }
