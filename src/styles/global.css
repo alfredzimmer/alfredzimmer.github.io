@@ -428,9 +428,17 @@ a:focus-visible {
 }
 
 .colony figcaption {
-  max-width: 440px;
+  white-space: nowrap;
   color: var(--quiet);
   font: 11.5px/1.6 var(--mono);
+}
+
+/* Just above the width where fig. 1 is dropped, the caption no longer fits
+   on one line; let it wrap rather than run off the screen. */
+@media (max-width: 1200px) {
+  .colony figcaption {
+    white-space: normal;
+  }
 }
 
 .colony figcaption b {
