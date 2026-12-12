@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
 import ColonyFigure from "../components/ColonyFigure.astro";
 
 interface Props {
@@ -34,21 +35,32 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
         />
         <title>{title}</title>
         <script is:inline>
-            // Set the theme before first paint so there's no flash.
+            // Set the theme before first paint so there's no flash. Page swaps replace the
+            // <html> attributes and <head>, so the same thing runs again after each swap.
             (() => {
-                let t = null;
-                try { t = localStorage.getItem("theme"); } catch {}
-                if (t !== "light" && t !== "dark")
-                    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-                document.documentElement.dataset.theme = t;
-                document.querySelector('meta[name="theme-color"]')
-                    ?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
+                const apply = () => {
+                    let t = null;
+                    try { t = localStorage.getItem("theme"); } catch {}
+                    if (t !== "light" && t !== "dark")
+                        t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                    document.documentElement.dataset.theme = t;
+                    document.querySelector('meta[name="theme-color"]')
+                        ?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
+                };
+                apply();
+                if (!window.__themeOnSwap) {
+                    window.__themeOnSwap = true;
+                    document.addEventListener("astro:after-swap", apply);
+                }
             })();
         </script>
+        <!-- Pages swap in place (no reload), so the nav, fig. 1 and footer stay put
+             and can animate across the change. -->
+        <ClientRouter />
     </head>
     <body class={bodyClass}>
         {showNavigation && (
-            <header class="site-nav">
+            <header class="site-nav" transition:persist="site-nav">
                 <nav aria-label="Primary navigation">
                     <a
                         href={base}
@@ -79,7 +91,7 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
         )}
         <slot />
         <ColonyFigure />
-        <footer class="site-footer">
+        <footer class="site-footer" transition:persist="site-footer">
             <nav class="footer-links" aria-label="Elsewhere">
                 <a
                     href="https://github.com/alfredzimmer"

@@ -9,7 +9,7 @@ export function initNav() {
   const ink = nav && nav.querySelector(".nav-ink");
   if (!ink) return;
   const links = [...nav.querySelectorAll("a")];
-  const home = nav.querySelector('a[aria-current="page"]') || links[0];
+  let home = nav.querySelector('a[aria-current="page"]') || links[0];
   let at = null;
 
   function moveTo(link, instant = false) {
@@ -40,18 +40,26 @@ export function initNav() {
   document.fonts?.ready.then(place);
   addEventListener("resize", place);
   requestAnimationFrame(() => nav.classList.add("ink-ready"));
+
+  // The nav persists across page swaps, so mark the new page and glide the line to it,
+  // in step with fig. 1 changing.
+  document.addEventListener("astro:after-swap", () => {
+    const path = location.pathname.replace(/\/+$/, "/");
+    home = links.find(a => new URL(a.href).pathname.replace(/\/+$/, "/") === path) || links[0];
+    for (const a of links) a === home ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+    moveTo(home);
+  });
 }
 
 export function initThemeToggle() {
   const btn = document.querySelector("[data-theme-toggle]");
   if (!btn) return;
   const root = document.documentElement;
-  const meta = document.querySelector('meta[name="theme-color"]');
 
   const label = () => btn.setAttribute("aria-label", `Switch to ${root.dataset.theme === "dark" ? "light" : "dark"} theme`);
   const apply = t => {
     root.dataset.theme = t;
-    meta?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
     try { localStorage.setItem("theme", t); } catch {}
     label();
   };
@@ -82,7 +90,7 @@ export function initThemeToggle() {
     if (saved) return;
     const t = e.matches ? "dark" : "light";
     root.dataset.theme = t;
-    meta?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
     label();
   });
 }

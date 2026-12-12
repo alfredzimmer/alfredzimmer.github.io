@@ -15,5 +15,6 @@
 
 <script>
     import { initProjectCards } from "../scripts/project-cards.js";
-    initProjectCards();
+    // runs on every page swap; does nothing on pages without the card
+    document.addEventListener("astro:page-load", initProjectCards);
 </script>

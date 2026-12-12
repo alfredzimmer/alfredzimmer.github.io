@@ -1,13 +1,17 @@
 // fig. 1: an ant colony looking for a short tour through a handful of cities (ant colony
 // optimization on the travelling salesman problem), drawn as a quiet halftone dot field.
 // Pheromone on each edge is drawn as dots whose size and warmth grow with its strength;
-// every page load draws a fresh map: new cities, a new number of them, and a new colony size.
+// a map is kept for 5 minutes across refreshes (localStorage). Switching between pages, or
+// coming back to the browser tab, morphs it into a fresh map: cities slide to new spots and
+// the old loop fades into the new one.
 import { PALETTE, RGB, COOL, WARM, TAU, rgba, lerp, lerpRGB, prefersReducedMotion, isDark } from "./palette.js";
 
 const S = 9;                                   // dot pitch in px
 const ALPHA = 1, BETA = 3, RHO = 0.04, ELITE = 3;
 const SPEED = 26, LENS = 170;
 const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+const STORE = "colony-v2", TTL = 5 * 60 * 1000, MORPH = 1600;
+const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 export function initColony() {
   const fig = document.querySelector("[data-colony]");
@@ -18,7 +22,7 @@ export function initColony() {
 
   let W = 0, H = 0, cols = 0, rows = 0, trail, live, liveCol;
   let cities = [], ants = [], tau = [], D = [], n = 0, best = { len: Infinity, tour: null }, tours = 0;
-  let antCount = randInt(4, 9), mouse = null, lens = 0, trailDirty = false, lastTrail = 0, raf = 0, last = 0;
+  let antCount = randInt(4, 9), morph = null, hiddenAt = 0, mouse = null, lens = 0, trailDirty = false, lastTrail = 0, raf = 0, last = 0;
 
   /* ---------- ant colony optimization ---------- */
 
@@ -69,7 +73,62 @@ export function initColony() {
     }
   }
 
-  /* ---------- setup ---------- */
+  /* ---------- setup, cache, morph ---------- */
+
+  // A new map for the current canvas, warmed up so its loop is already visible.
+  function freshGraph() {
+    const target = randInt(7, Math.max(8, Math.min(18, Math.round(W * H / 42000))));
+    const minD = Math.sqrt(W * H / target) * 0.62, pad = 12, pts = [];
+    for (let t = 0; pts.length < target && t < 20000; t++) {
+      const x = pad + Math.random() * (W - 2 * pad), y = pad + Math.random() * (H - 2 * pad);
+      if (pts.some(q => Math.hypot(q.x - x, q.y - y) < minD)) continue;
+      pts.push({ x, y, color: pts.length % PALETTE.length });
+    }
+    useGraph({ cities: pts, tau: pts.map(() => new Array(pts.length).fill(1)), best: { len: Infinity, tour: null }, tours: 0, antCount: randInt(4, 9) });
+    const warm = reduce ? 120 : 60;
+    while (tours < warm * Math.ceil(n / 2)) finishTour(constructTour((Math.random() * n) | 0));
+  }
+
+  function useGraph(g) {
+    cities = g.cities; tau = g.tau; best = g.best; tours = g.tours; antCount = g.antCount; n = cities.length;
+    D = cities.map(a => cities.map(b => Math.hypot(a.x - b.x, a.y - b.y) || 1));
+  }
+
+  function load() {
+    try {
+      const c = JSON.parse(localStorage.getItem(STORE) || "null");
+      if (!c || Date.now() - c.t > TTL || !c.best || !c.best.tour) return null;
+      // Same map on a slightly different canvas (a scrollbar, a resize): stretch it to fit.
+      const sx = W / c.W, sy = H / c.H;
+      c.cities = c.cities.map(q => ({ ...q, x: q.x * sx, y: q.y * sy }));
+      return c;
+    } catch { return null; }
+  }
+
+  // The timestamp is when this map first appeared, so it expires 5 minutes after that.
+  let bornAt = Date.now();
+  function save() {
+    if (!n) return;
+    try { localStorage.setItem(STORE, JSON.stringify({ t: bornAt, path: location.pathname, W, H, cities, tau, best, tours, antCount })); } catch {}
+  }
+
+  // Swap in a fresh map, sliding each old city onto its nearest new one; the rest fade out or in.
+  function morphToFresh() {
+    if (!n || !best.tour) { freshGraph(); return; }
+    const from = { cities: cities.map(c => ({ ...c })), tour: best.tour.slice() };
+    freshGraph();
+    bornAt = Date.now();
+    save();
+    if (reduce) { rasterTrails(); render(0); return; }
+    const pairs = [];
+    for (let i = 0; i < from.cities.length; i++) for (let j = 0; j < n; j++)
+      pairs.push([Math.hypot(from.cities[i].x - cities[j].x, from.cities[i].y - cities[j].y), i, j]);
+    pairs.sort((p, q) => p[0] - q[0]);
+    const oldTo = new Array(from.cities.length).fill(-1), newFrom = new Array(n).fill(-1);
+    for (const [, i, j] of pairs) if (oldTo[i] < 0 && newFrom[j] < 0) { oldTo[i] = j; newFrom[j] = i; }
+    morph = { from, oldTo, newFrom, t0: performance.now() };
+    ants = []; live.fill(0);
+  }
 
   function build() {
     W = canvas.clientWidth; H = canvas.clientHeight;
@@ -81,29 +140,36 @@ export function initColony() {
     trail = new Float32Array(cols * rows);
     live = new Float32Array(cols * rows);
     liveCol = new Uint8Array(cols * rows);
+    morph = null;
 
-    {
-      // anywhere from 7 cities up to what the canvas comfortably fits (at most 18)
-      const target = randInt(7, Math.max(8, Math.min(18, Math.round(W * H / 42000))));
-      const minD = Math.sqrt(W * H / target) * 0.62, pad = 12;
-      cities = [];
-      for (let t = 0; cities.length < target && t < 20000; t++) {
-        const x = pad + Math.random() * (W - 2 * pad), y = pad + Math.random() * (H - 2 * pad);
-        if (cities.some(q => Math.hypot(q.x - x, q.y - y) < minD)) continue;
-        cities.push({ x, y, color: cities.length % PALETTE.length });
-      }
-      n = cities.length;
-      tau = cities.map(() => new Array(n).fill(1));
-      best = { len: Infinity, tour: null }; tours = 0;
-    }
-    D = cities.map(a => cities.map(b => Math.hypot(a.x - b.x, a.y - b.y) || 1));
-    // Warm start so a loop is already visible: run colony iterations without animating them.
-    const warm = reduce ? 120 : 60;
-    while (tours < warm * Math.ceil(n / 2)) finishTour(constructTour((Math.random() * n) | 0));
+    const cached = load();
+    if (cached) { useGraph(cached); bornAt = cached.t; }
+    else { freshGraph(); bornAt = Date.now(); }
     spawnAnts();
     rasterTrails();
     trailDirty = false;
+    // Arrived from the other page: start from the map it was showing, then change it.
+    if (cached && cached.path !== location.pathname) morphToFresh();
+    save();
     return true;
+  }
+
+  // One morph frame: both loops share the moving cities, the old one fading out as the new
+  // one fades in.
+  function morphFrame(now) {
+    const e = ease(Math.min(1, (now - morph.t0) / MORPH)), { from, oldTo, newFrom } = morph;
+    const oldPos = i => { const c = from.cities[i], j = oldTo[i]; return j < 0 ? c : { x: lerp(c.x, cities[j].x, e), y: lerp(c.y, cities[j].y, e) }; };
+    const newPos = j => { const c = cities[j], i = newFrom[j]; return i < 0 ? c : { x: lerp(from.cities[i].x, c.x, e), y: lerp(from.cities[i].y, c.y, e) }; };
+    trail.fill(0);
+    const loop = (tour, pos, v) => { if (v > 0.02) for (let k = 0; k < tour.length; k++) {
+      const a = pos(tour[k]), b = pos(tour[(k + 1) % tour.length]); stroke(trail, a.x, a.y, b.x, b.y, v, S * 1.6); } };
+    loop(from.tour, oldPos, 1 - e);
+    loop(best.tour, newPos, e);
+    const marks = [];
+    from.cities.forEach((c, i) => { if (oldTo[i] < 0) marks.push({ ...c, s: 1 - e }); });
+    cities.forEach((c, j) => marks.push({ ...newPos(j), color: c.color, s: newFrom[j] < 0 ? e : 1 }));
+    if (e >= 1) { morph = null; rasterTrails(); spawnAnts(); }
+    return marks;
   }
 
   /* ---------- drawing ---------- */
@@ -154,10 +220,11 @@ export function initColony() {
     const decay = 0.45 ** dt;
     for (let k = 0; k < live.length; k++) live[k] = live[k] > 0.01 ? live[k] * decay : 0;
     lens += ((mouse ? 1 : 0) - lens) * Math.min(1, dt * 4);
-    if (trailDirty && now - lastTrail > 400) { rasterTrails(); trailDirty = false; lastTrail = now; }
+    if (!morph && trailDirty && now - lastTrail > 400) { rasterTrails(); trailDirty = false; lastTrail = now; }
   }
 
   function render(now) {
+    const marks = morph ? morphFrame(now) : cities.map(c => ({ ...c, s: 1 }));
     ctx.clearRect(0, 0, W, H);
     const base = isDark() ? "200,198,192" : "56,56,56";
     const mx = mouse ? mouse.x : -1e4, my = mouse ? mouse.y : -1e4;
@@ -179,9 +246,10 @@ export function initColony() {
       ctx.beginPath(); ctx.arc(a.x, a.y, 2.4, 0, TAU); ctx.fill();
     }
     ctx.lineWidth = 1.2;
-    for (const q of cities) {
-      ctx.strokeStyle = rgba(RGB[q.color], Math.min(1, 0.8 + 0.2 * nearness(q.x, q.y)));
-      ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, TAU); ctx.stroke();
+    for (const q of marks) {
+      if (q.s < 0.02) continue;
+      ctx.strokeStyle = rgba(RGB[q.color], q.s * Math.min(1, 0.8 + 0.2 * nearness(q.x, q.y)));
+      ctx.beginPath(); ctx.arc(q.x, q.y, 4 * q.s, 0, TAU); ctx.stroke();
     }
   }
 
@@ -207,6 +275,14 @@ export function initColony() {
     mouse = { x: e.clientX - b.left, y: e.clientY - b.top };
   });
   document.documentElement.addEventListener("pointerleave", () => { mouse = null; });
+  addEventListener("pagehide", save);
+  // fig. 1 persists across page swaps: morph it while the new page comes in.
+  document.addEventListener("astro:after-swap", () => { if (n) { morphToFresh(); last = performance.now(); } });
+  // Coming back to the tab after being away a moment: change the map.
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); save(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 1000 && n) { morphToFresh(); last = performance.now(); }
+  });
 
   let resizeTimer = 0, seen = false;
   new ResizeObserver(() => {

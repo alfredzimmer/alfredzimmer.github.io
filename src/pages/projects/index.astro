@@ -25,7 +25,7 @@ const projects = (
         <ol class="project-list">
             {projects.map((project) => (
                 <li data-sim={project.data.sim} data-title={project.data.title}>
-                    <a href={project.data.url}>
+                    <a href={project.data.url} data-astro-reload>
                         <span class="project-summary">
                             <strong>{project.data.title}</strong>
                             <span>{project.data.description}</span>
