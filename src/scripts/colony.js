@@ -279,8 +279,12 @@ export function initColony() {
   });
   document.documentElement.addEventListener("pointerleave", () => { mouse = null; });
   addEventListener("pagehide", save);
-  // fig. 1 persists across page swaps: morph it while the new page comes in.
-  document.addEventListener("astro:after-swap", () => { if (n) { morphToFresh(); last = performance.now(); } });
+  // fig. 1 persists across page swaps: start the morph the moment a link is clicked,
+  // not after the new page has loaded; save once the swap has set the new path.
+  document.addEventListener("astro:before-preparation", e => {
+    if (n && e.to.pathname !== location.pathname) { morphToFresh(); last = performance.now(); }
+  });
+  document.addEventListener("astro:after-swap", save);
   // Coming back to the tab after being away a moment: change the map.
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); save(); return; }

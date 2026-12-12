@@ -55,14 +55,19 @@ export function initNav() {
   header.addEventListener("focusin", () => root.classList.remove("nav-tucked"));
   document.addEventListener("astro:after-swap", () => { root.classList.remove("nav-tucked"); lastY = scrollY; });
 
-  // The nav persists across page swaps, so mark the new page and glide the line to it,
-  // in step with fig. 1 changing.
-  document.addEventListener("astro:after-swap", () => {
-    const path = location.pathname.replace(/\/+$/, "/");
-    home = links.find(a => new URL(a.href).pathname.replace(/\/+$/, "/") === path) || links[0];
+  // The nav persists across page swaps. Mark the destination the moment a link is
+  // clicked: the line is usually already under it (hovered), so it stays put instead
+  // of sliding back to the old page while the new one loads (the view transition
+  // overlay fires pointerleave on the nav).
+  const norm = p => p.replace(/\/+$/, "/");
+  function setHome(path) {
+    home = links.find(a => norm(new URL(a.href).pathname) === norm(path)) || links[0];
     for (const a of links) a === home ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
-    moveTo(home);
-  });
+    if (at !== home) moveTo(home);
+    else ink.classList.add("is-home");
+  }
+  document.addEventListener("astro:before-preparation", e => setHome(e.to.pathname));
+  document.addEventListener("astro:after-swap", () => setHome(location.pathname));
 }
 
 export function initThemeToggle() {

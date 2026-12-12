@@ -88,6 +88,23 @@
   mix-blend-mode: normal;
 }
 
+/* Page swaps: the nav, fig. 1 and footer stay on screen and animate live, so keep
+   them out of the page cross-fade (a frozen snapshot would hide fig. 1's morph and
+   ghost the nav). Not during the theme switch, which reveals everything together. */
+html:not(.theme-switching) .site-nav { view-transition-name: site-nav; }
+html:not(.theme-switching) .colony { view-transition-name: colony; }
+html:not(.theme-switching) .site-footer { view-transition-name: site-footer; }
+::view-transition-old(site-nav),
+::view-transition-old(colony),
+::view-transition-old(site-footer) {
+  display: none;
+}
+::view-transition-new(site-nav),
+::view-transition-new(colony),
+::view-transition-new(site-footer) {
+  animation: none;
+}
+
 * {
   box-sizing: border-box;
 }
