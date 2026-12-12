@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import ColonyFigure from "../components/ColonyFigure.astro";
 
 interface Props {
     title: string;
@@ -26,12 +27,24 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
         <meta name="theme-color" content="#ffffff" />
         <link
             rel="preload"
-            href="/fonts/benne-web.woff2"
+            href="/fonts/eb-garamond-latin.woff2"
             as="font"
             type="font/woff2"
             crossorigin
         />
         <title>{title}</title>
+        <script is:inline>
+            // Set the theme before first paint so there's no flash.
+            (() => {
+                let t = null;
+                try { t = localStorage.getItem("theme"); } catch {}
+                if (t !== "light" && t !== "dark")
+                    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                document.documentElement.dataset.theme = t;
+                document.querySelector('meta[name="theme-color"]')
+                    ?.setAttribute("content", t === "dark" ? "#111110" : "#ffffff");
+            })();
+        </script>
     </head>
     <body class={bodyClass}>
         {showNavigation && (
@@ -49,10 +62,23 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
                     >
                         projects
                     </a>
+                    <span class="nav-ink" aria-hidden="true"></span>
                 </nav>
+                <button
+                    class="theme-toggle"
+                    type="button"
+                    aria-label="Switch to dark theme"
+                    data-theme-toggle
+                >
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <circle class="theme-ring" cx="10" cy="10" r="6.5"></circle>
+                        <path class="theme-half" d="M10 3.5a6.5 6.5 0 0 1 0 13z"></path>
+                    </svg>
+                </button>
             </header>
         )}
         <slot />
+        <ColonyFigure />
         <footer class="site-footer">
             <nav class="footer-links" aria-label="Elsewhere">
                 <a
@@ -103,5 +129,10 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
                 </a>
             </nav>
         </footer>
+        <script>
+            import { initNav, initThemeToggle } from "../scripts/chrome.js";
+            initNav();
+            initThemeToggle();
+        </script>
     </body>
 </html>

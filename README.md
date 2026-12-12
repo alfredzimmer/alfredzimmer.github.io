@@ -1,8 +1,19 @@
 # Alfred Portfolio
 
-A minimal Astro portfolio prepared for GitHub Pages. Its visual system uses the
-Benne typeface and the white, charcoal, and grey palette from the supplied
-editorial reference.
+A minimal Astro portfolio prepared for GitHub Pages. Text is set in EB Garamond
+in a left column; figures and captions use JetBrains Mono. Both fonts are
+self-hosted in `public/fonts`.
+
+## Animation
+
+- **fig. 1** (`src/components/ColonyFigure.astro`, `src/scripts/colony.js`): ant
+  colony optimization on a travelling-salesman instance, drawn as a halftone dot
+  field to the right of the text. It keeps its state for the browser session,
+  hides below 1080px wide, and shows a still frame when reduced motion is on.
+- **Project hover cards** (`src/components/ProjectCard.astro`,
+  `src/scripts/project-cards.js`): set `sim` in a project's frontmatter to
+  `gto`, `micro`, `bracket` or `parser` to show that simulation in a card that
+  follows the cursor. Leave it out for no card.
 
 ## Personalize
 
@@ -19,7 +30,7 @@ Global colors, typography, spacing, and responsive behavior are in
 
 Duplicate `src/content/projects/_template.md`, give the copy a short filename
 such as `weather-app.md`, and replace its title, description, and URL. Clicking
-the project on the site opens that URL directly.
+the project on the site opens that URL directly. Add `sim:` to give it a hover card.
 
 Set `draft: false` when the project is ready to appear on the Projects page.
 Use `order` to control its position; lower numbers appear first. Until then,

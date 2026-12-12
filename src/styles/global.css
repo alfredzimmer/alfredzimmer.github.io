@@ -1,23 +1,47 @@
-/* Self-hosted copy of Benne with corrected vertical metrics (ascent 630 -> 756,
-   descent 370 -> 340; renamed "Benne Web" per the OFL). Upstream under-declares
-   its ascent, and Safari draws ::selection boxes from the font's declared metrics
-   — clipping letter tops — with no support for ascent-override to fix it in CSS. */
+/* EB Garamond and JetBrains Mono, self-hosted latin subsets (variable weight).
+   Both under the SIL Open Font License; see public/fonts/OFL.txt. */
 @font-face {
-  font-family: "Benne";
+  font-family: "EB Garamond";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("/fonts/benne-web.woff2") format("woff2");
+  src: url("/fonts/eb-garamond-latin.woff2") format("woff2");
 }
 
-/* Metric-matched fallback: sizes/positions local Georgia to occupy the same
-   box as Benne, so the swap from fallback to webfont doesn't reflow the page. */
 @font-face {
-  font-family: "Benne Fallback";
+  font-family: "EB Garamond";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("/fonts/eb-garamond-italic-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+/* Metric-matched fallbacks, measured against the webfonts in Chrome, so the swap
+   from fallback to webfont doesn't reflow the page. Overrides are relative to the
+   adjusted size: Garamond ascent 1.01em / 0.8636, descent 0.30em / 0.8636. */
+@font-face {
+  font-family: "EB Garamond Fallback";
   src: local("Georgia");
-  size-adjust: 160.7%;
-  ascent-override: 47.04%;
-  descent-override: 21.16%;
+  size-adjust: 86.36%;
+  ascent-override: 116.95%;
+  descent-override: 34.74%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Menlo");
+  size-adjust: 99.66%;
+  ascent-override: 102.35%;
+  descent-override: 30.1%;
   line-gap-override: 0%;
 }
 
@@ -28,7 +52,40 @@
   --muted: #6d6d6d;
   --quiet: #8d8d8a;
   --line: #cccccc;
-  --reading-width: 740px;
+  --card: #fbfaf8;
+  --card-edge: #e6e3dc;
+  --card-canvas: #ffffff;
+  --card-canvas-edge: #eeebe4;
+  --card-shadow: rgba(30, 25, 20, 0.18);
+  color-scheme: light;
+  --serif: "EB Garamond", "EB Garamond Fallback", Georgia, serif;
+  --mono: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace, monospace;
+  /* Text sits in a left column; fig. 1 takes the space to its right. */
+  --gutter: clamp(32px, 8vw, 140px);
+  --col: min(580px, 44vw);
+}
+
+[data-theme="dark"] {
+  --paper: #111110;
+  --ink: #c4c2bc;
+  --heading: #f2f0eb;
+  --muted: #8a8882;
+  --quiet: #75736e;
+  --line: #34322f;
+  --card: #1a1918;
+  --card-edge: #2e2c29;
+  --card-canvas: #131312;
+  --card-canvas-edge: #262422;
+  --card-shadow: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+/* Theme switch: the new theme is revealed by a growing circle (see chrome.js),
+   so the default cross-fade is turned off. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 * {
@@ -45,8 +102,8 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: "Benne", "Benne Fallback", Georgia, serif;
-  font-size: 18px;
+  font-family: var(--serif);
+  font-size: 19px;
   font-weight: 400;
   line-height: 1.5;
   text-rendering: optimizeLegibility;
@@ -61,37 +118,119 @@ body.home {
   position: fixed;
   z-index: 10;
   top: 34px;
-  left: 50%;
-  width: min(calc(100% - 48px), var(--reading-width));
-  transform: translateX(-50%);
+  left: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 36px;
 }
 
 .site-nav nav {
+  position: relative;
   display: flex;
-  justify-content: center;
   gap: 36px;
 }
 
 .site-nav a {
-  color: var(--heading);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.site-nav a[aria-current="page"] {
   color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 240ms ease;
 }
 
-.site-nav a:hover {
-  font-style: italic;
+.site-nav a:hover,
+.site-nav a:focus-visible,
+.site-nav a[aria-current="page"] {
+  color: var(--heading);
+}
+
+.site-nav a:focus-visible {
+  outline: none;
+}
+
+/* Hairline that slides between links; positioned by chrome.js. Each edge has
+   its own lag so the leading edge moves first and the line stretches. */
+.nav-ink {
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  position: absolute;
+  bottom: 1px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--heading);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    left 420ms var(--ease) var(--lag-l, 0ms),
+    right 420ms var(--ease) var(--lag-r, 0ms),
+    opacity 300ms ease,
+    background-color 240ms ease;
+}
+
+.ink-ready .nav-ink {
+  opacity: 1;
+}
+
+.nav-ink.is-instant {
+  transition: opacity 300ms ease;
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 0 0 -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 240ms ease;
+}
+
+.theme-toggle:hover {
+  color: var(--heading);
+}
+
+.theme-toggle:focus-visible {
+  outline: 1px solid var(--heading);
+  outline-offset: 2px;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 520ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.theme-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+.theme-half {
+  fill: currentColor;
+}
+
+/* The filled half swings round as the theme flips. */
+[data-theme="dark"] .theme-toggle svg {
+  transform: rotate(180deg);
+}
+
+.theme-toggle:hover svg {
+  transform: rotate(-20deg);
+}
+
+[data-theme="dark"] .theme-toggle:hover svg {
+  transform: rotate(160deg);
 }
 
 .site-footer {
   position: fixed;
   z-index: 10;
   bottom: 30px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--gutter);
   display: flex;
   align-items: center;
   gap: 28px;
@@ -144,14 +283,16 @@ body.home {
 }
 
 .home-main {
-  width: min(calc(100% - 48px), var(--reading-width));
-  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  width: var(--col);
+  margin-left: var(--gutter);
   height: 100svh;
   padding: 154px 0 80px;
 }
 
 .about-copy {
-  width: min(100%, var(--reading-width));
+  width: 100%;
 }
 
 h1,
@@ -163,9 +304,9 @@ h3 {
 
 h1 {
   margin: 0;
-  font-size: 47px;
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
 .about-copy h1 {
@@ -208,9 +349,11 @@ a:focus-visible {
 }
 
 .page-main {
-  width: min(calc(100% - 48px), var(--reading-width));
-  margin: 0 auto;
-  padding: 154px 0 96px;
+  position: relative;
+  z-index: 1;
+  width: var(--col);
+  margin-left: var(--gutter);
+  padding: 154px 0 120px;
 }
 
 .page-heading {
@@ -241,8 +384,9 @@ a:focus-visible {
 }
 
 .project-list a:hover strong {
-  font-style: italic;
   text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-skip-ink: auto;
   text-underline-offset: 0.15em;
 }
 
@@ -253,7 +397,8 @@ a:focus-visible {
 
 .project-summary strong {
   color: var(--heading);
-  font-size: 24px;
+  font-size: 25px;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -261,16 +406,137 @@ a:focus-visible {
   color: var(--ink);
 }
 
+/* fig. 1 — fixed to the right of the text column. */
+.colony {
+  position: fixed;
+  z-index: 0;
+  top: 100px;
+  right: 56px;
+  bottom: 96px;
+  left: calc(var(--gutter) + var(--col) + 90px);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  pointer-events: none;
+}
+
+.colony canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.colony figcaption {
+  max-width: 440px;
+  color: var(--quiet);
+  font: 11.5px/1.6 var(--mono);
+}
+
+.colony figcaption b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Project hover card. */
+.project-card {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: 340px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--card-edge);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 12px 32px -8px var(--card-shadow);
+  color: var(--ink);
+  font: 12px/1.5 var(--mono);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px) scale(0.98);
+  transform-origin: top left;
+  /* close quickly, open after a short hover-intent delay */
+  transition:
+    opacity 0.08s ease-in,
+    transform 0.08s ease-in,
+    visibility 0s linear 0.08s;
+}
+
+.project-card.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 0.14s ease-out 0.05s,
+    transform 0.14s ease-out 0.05s,
+    visibility 0s linear 0.05s;
+}
+
+.project-card canvas {
+  display: block;
+  width: 316px;
+  height: 180px;
+  border: 1px solid var(--card-canvas-edge);
+  border-radius: 4px;
+  background: var(--card-canvas);
+}
+
+.project-card-head,
+.project-card-foot {
+  display: flex;
+  justify-content: space-between;
+}
+
+.project-card-head {
+  margin-bottom: 8px;
+}
+
+.project-card-head b {
+  color: var(--heading);
+  font-weight: 500;
+}
+
+.project-card-foot {
+  margin-top: 8px;
+  color: var(--quiet);
+}
+
+/* Not enough room beside the column for the figure: drop it, and let the
+   text use the width. */
+@media (max-width: 1080px) {
+  :root {
+    --col: min(740px, calc(100% - 2 * var(--gutter)));
+  }
+
+  .colony {
+    display: none;
+  }
+}
+
+@media (hover: none), (max-width: 700px) {
+  .project-card {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
+  :root {
+    --gutter: 18px;
+  }
+
   body {
-    font-size: 17px;
+    font-size: 18px;
   }
 
   .site-nav {
     top: 24px;
-    width: calc(100% - 36px);
   }
 
+  .site-nav,
   .site-nav nav {
     gap: 26px;
   }
@@ -285,21 +551,27 @@ a:focus-visible {
 
   .home-main,
   .page-main {
-    width: calc(100% - 36px);
     padding-top: 124px;
   }
 
   .project-summary strong {
-    font-size: 22px;
+    font-size: 23px;
   }
 }
 
 @media (max-height: 560px) {
   .home {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .about-copy p {
     margin-bottom: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-ink,
+  .theme-toggle svg {
+    transition: none;
   }
 }

@@ -1,0 +1,19 @@
+---
+// Floating card that follows the cursor over a project row and runs that
+// project's small simulation. Rows opt in with data-sim and data-title.
+---
+
+<div class="project-card" id="project-card" aria-hidden="true">
+    <div class="project-card-head">
+        <b data-card-title></b><span data-card-tag></span>
+    </div>
+    <canvas></canvas>
+    <div class="project-card-foot">
+        <span data-card-note></span><span>open ↗</span>
+    </div>
+</div>
+
+<script>
+    import { initProjectCards } from "../scripts/project-cards.js";
+    initProjectCards();
+</script>

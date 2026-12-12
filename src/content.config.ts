@@ -10,6 +10,8 @@ const projects = defineCollection({
     url: z.url(),
     order: z.number().default(0),
     draft: z.boolean().default(false),
+    // Simulation shown in the hover card on the projects page.
+    sim: z.enum(["gto", "micro", "bracket", "parser"]).optional(),
   }),
 });
 
