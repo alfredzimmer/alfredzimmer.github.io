@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import SiteLayout from "../../layouts/SiteLayout.astro";
+import ProjectCard from "../../components/ProjectCard.astro";
 
 const projects = (
     await getCollection("projects", ({ data }) => !data.draft)
@@ -23,7 +24,7 @@ const projects = (
 
         <ol class="project-list">
             {projects.map((project) => (
-                <li>
+                <li data-sim={project.data.sim} data-title={project.data.title}>
                     <a href={project.data.url}>
                         <span class="project-summary">
                             <strong>{project.data.title}</strong>
@@ -34,4 +35,5 @@ const projects = (
             ))}
         </ol>
     </main>
+    <ProjectCard />
 </SiteLayout>
