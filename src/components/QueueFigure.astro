@@ -1,0 +1,15 @@
+---
+// fig. 1: a queueing network beside the text column. Hidden on narrow screens.
+---
+
+<figure class="queue-fig" data-queue aria-hidden="true" transition:persist="queue-fig">
+    <canvas></canvas>
+    <figcaption>
+        <b>fig. 1</b> — customers through a Jackson network of M/M/1 queues
+    </figcaption>
+</figure>
+
+<script>
+    import { initQueue } from "../scripts/queue.js";
+    initQueue();
+</script>

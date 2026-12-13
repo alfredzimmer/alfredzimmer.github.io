@@ -4,7 +4,7 @@
 export const PALETTE = ["#d1495b", "#e09f3e", "#2a9d8f", "#3d5a98", "#6a994e", "#8e5572", "#c8553d", "#457b9d"];
 export const RGB = PALETTE.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 
-// Trail colour ramp: weak pheromone is cool grey, strong is terracotta.
+// Trail colour ramp: weak flow is cool grey, strong is terracotta.
 export const COOL = [150, 160, 182];
 export const WARM = [200, 85, 61];
 

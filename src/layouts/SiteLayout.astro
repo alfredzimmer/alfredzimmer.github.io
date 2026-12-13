@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
-import ColonyFigure from "../components/ColonyFigure.astro";
+import QueueFigure from "../components/QueueFigure.astro";
 
 interface Props {
     title: string;
@@ -90,7 +90,7 @@ const webring = "https://cs.uwatering.com/#alfredz.me";
             </header>
         )}
         <slot />
-        <ColonyFigure />
+        <QueueFigure />
         <footer class="site-footer" transition:persist="site-footer">
             <nav class="footer-links" aria-label="Elsewhere">
                 <a

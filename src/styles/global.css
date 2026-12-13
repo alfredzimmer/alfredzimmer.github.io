@@ -92,15 +92,15 @@
    them out of the page cross-fade (a frozen snapshot would hide fig. 1's morph and
    ghost the nav). Not during the theme switch, which reveals everything together. */
 html:not(.theme-switching) .site-nav { view-transition-name: site-nav; }
-html:not(.theme-switching) .colony { view-transition-name: colony; }
+html:not(.theme-switching) .queue-fig { view-transition-name: queue-fig; }
 html:not(.theme-switching) .site-footer { view-transition-name: site-footer; }
 ::view-transition-old(site-nav),
-::view-transition-old(colony),
+::view-transition-old(queue-fig),
 ::view-transition-old(site-footer) {
   display: none;
 }
 ::view-transition-new(site-nav),
-::view-transition-new(colony),
+::view-transition-new(queue-fig),
 ::view-transition-new(site-footer) {
   animation: none;
 }
@@ -464,7 +464,7 @@ a:focus-visible {
 }
 
 /* fig. 1 — fixed to the right of the text column. */
-.colony {
+.queue-fig {
   position: fixed;
   z-index: 0;
   top: 100px;
@@ -478,13 +478,13 @@ a:focus-visible {
   pointer-events: none;
 }
 
-.colony canvas {
+.queue-fig canvas {
   flex: 1;
   width: 100%;
   min-height: 0;
 }
 
-.colony figcaption {
+.queue-fig figcaption {
   white-space: nowrap;
   color: var(--quiet);
   font: 11.5px/1.6 var(--mono);
@@ -493,12 +493,12 @@ a:focus-visible {
 /* Just above the width where fig. 1 is dropped, the caption no longer fits
    on one line; let it wrap rather than run off the screen. */
 @media (max-width: 1200px) {
-  .colony figcaption {
+  .queue-fig figcaption {
     white-space: normal;
   }
 }
 
-.colony figcaption b {
+.queue-fig figcaption b {
   color: var(--ink);
   font-weight: 500;
 }
@@ -577,7 +577,7 @@ a:focus-visible {
     --col: min(740px, calc(100% - 2 * var(--gutter)));
   }
 
-  .colony {
+  .queue-fig {
     display: none;
   }
 }

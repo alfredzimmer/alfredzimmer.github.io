@@ -6,9 +6,18 @@ self-hosted in `public/fonts`.
 
 ## Animation
 
-- **fig. 1** (`src/components/ColonyFigure.astro`, `src/scripts/colony.js`): ant
-  colony optimization on a travelling-salesman instance, drawn as a halftone dot
-  field to the right of the text. It keeps its state for the browser session,
+- **fig. 1** (`src/components/QueueFigure.astro`, `src/scripts/queue.js`): an
+  open Jackson network of M/M/1 queues (Poisson arrivals from two fixed taps on
+  the left, exponential service, probabilistic routing, departures into two
+  fixed sinks on the right). Its lanes form a planar, left-to-right graph, so
+  they never cross. The network is drawn as a halftone dot field
+  to the right of the text. Route warmth is the flow from the traffic equations,
+  and each new network starts from the product-form stationary distribution.
+  Arrivals swell and ebb on a slow cycle, and clicking beside the text adds a
+  station with a random load ρ, re-solving the flows; past 12 the oldest
+  one is removed first. Page switches keep the station count, so every station
+  slides to its new spot.
+  It keeps its state for the browser session,
   hides below 1080px wide, and shows a still frame when reduced motion is on.
 - **Project hover cards** (`src/components/ProjectCard.astro`,
   `src/scripts/project-cards.js`): set `sim` in a project's frontmatter to
