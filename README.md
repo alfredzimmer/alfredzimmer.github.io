@@ -13,10 +13,12 @@ self-hosted in `public/fonts`.
   they never cross. The network is drawn as a halftone dot field
   to the right of the text. Route warmth is the flow from the traffic equations,
   and each new network starts from the product-form stationary distribution.
-  Arrivals swell and ebb on a slow cycle, and clicking beside the text adds a
-  station with a random load ρ, re-solving the flows; past 12 the oldest
-  one is removed first. Page switches keep the station count, so every station
-  slides to its new spot.
+  Arrivals swell and ebb on a slow cycle. Clicking beside the text splices a
+  station with a random load ρ into the nearest lane (hovering previews the
+  bend); by Burke's theorem every other flow stays the same, so only that lane
+  moves. Clicking a station removes it, straightening its lanes back into one;
+  past 12 the oldest removable station makes room. Page switches keep the
+  station count, so every station slides to its new spot.
   It keeps its state for the browser session,
   hides below 1080px wide, and shows a still frame when reduced motion is on.
 - **Project hover cards** (`src/components/ProjectCard.astro`,
